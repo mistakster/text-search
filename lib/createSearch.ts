@@ -6,8 +6,15 @@ import { Field, ItemToSearch } from './types';
 // enough for two queries of 100 words each
 const MAX_NARROWING_CHECKS = 10_000;
 
-export function createSearch(field: Field, displayField?: string) {
-  const indexer = createIndexer(field, displayField);
+type SearchOptions = {
+  displayField?: string;
+  ignoreLatinAccents?: boolean;
+};
+
+export function createSearch(field: Field, options?: string | SearchOptions) {
+  const { displayField, ignoreLatinAccents = false }: SearchOptions =
+    typeof options === 'string' ? { displayField: options } : options ?? {};
+  const indexer = createIndexer(field, displayField, ignoreLatinAccents);
 
   return <T extends ItemToSearch>(list: ReadonlyArray<T>) => {
     const entries = indexer(list);
@@ -16,7 +23,7 @@ export function createSearch(field: Field, displayField?: string) {
     let lastHits = entries;
 
     return (query: string) => {
-      const queryTokens = tokenize(query);
+      const queryTokens = tokenize(query, ignoreLatinAccents);
 
       if (!ranked) {
         // results with equal relevance are always in this order

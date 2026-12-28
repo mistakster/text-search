@@ -98,6 +98,54 @@ describe('composed and decomposed characters', () => {
   });
 });
 
+describe('Latin accents', () => {
+  it('should still distinguish accents by default', () => {
+    deepStrictEqual(find('café', 'cafe'), []);
+    deepStrictEqual(find('cafe', 'café'), []);
+  });
+
+  it('should optionally ignore accents in both the text and the query', () => {
+    const list = ['Cafe Central', 'José Perez', 'Pokemon', 'Ångström'].map(title => ({ title }));
+    const search = createSearch('title', { ignoreLatinAccents: true })(list);
+
+    deepStrictEqual(search('café'), [list[0]]);
+    deepStrictEqual(search('CAFE\u0301'), [list[0]]);
+    deepStrictEqual(search('jose'), [list[1]]);
+    deepStrictEqual(search('Pokémon'), [list[2]]);
+    deepStrictEqual(search('angstrom'), [list[3]]);
+  });
+
+  it('should remove quotes before comparing and keep emoji marks as word boundaries', () => {
+    const list = [{ title: "L'Haÿ" }, { title: 'A\ufe0fB' }];
+    const search = createSearch('title', { ignoreLatinAccents: true })(list);
+
+    deepStrictEqual(search('lhay'), [list[0]]);
+    deepStrictEqual(search('b'), [list[1]]);
+  });
+
+  it('should also ignore accents when ranking by a separate display field', () => {
+    const list = [{ title: 'Cafe A', label: 'A cafe' }, { title: 'Cafe B', label: 'Café' }];
+    const search = createSearch('title', { displayField: 'label', ignoreLatinAccents: true })(list);
+
+    deepStrictEqual(search('cafe'), [list[1], list[0]]);
+    deepStrictEqual(createSearch('title', 'label')(list)('cafe'), list);
+  });
+
+  it('should preserve other scripts and letters without a canonical decomposition', () => {
+    const index = createSearch('title', { ignoreLatinAccents: true });
+
+    for (const [title, query] of [
+      ['йога', 'иога'], ['が', 'か'], ['किताब', 'कताब'], ['삼성', '사'],
+      ['ø', 'o'], ['ł', 'l'], ['ß', 'ss']
+    ]) {
+      const list = [{ title: 'café ' + title }];
+      const search = index(list);
+      deepStrictEqual(search('cafe ' + title), list, title);
+      deepStrictEqual(search('cafe ' + query), [], title);
+    }
+  });
+});
+
 describe('a long run of combining marks', () => {
   it('should be cut, because normalizing it takes quadratic time', () => {
     const marks = '\u0301\u0323'.repeat(5000);
@@ -105,6 +153,7 @@ describe('a long run of combining marks', () => {
     // á is one character, 29 marks are left
     deepStrictEqual(tokenize(`a${marks} b`).map(token => token.length), [30, 1]);
     shouldFind(`a${marks} b`, 'b', `a${marks}`);
+    deepStrictEqual(tokenize(`a${marks} b`, true), ['a', 'b']);
   });
 });
 

@@ -1,4 +1,4 @@
-import { tokenize } from './tokenize';
+import { splitWords, tokenize } from './tokenize';
 import { isArray, isString, toComparable } from './utils';
 import { Field, ItemToSearch } from './types';
 
@@ -11,9 +11,14 @@ export class SearchIndex<T extends ItemToSearch> {
 
   private readonly displayValue: string = '';
 
-  constructor(readonly item: T, field: Field, displayField?: string) {
+  constructor(readonly item: T, field: Field, displayField?: string, ignoreLatinAccents = false) {
     const fields = isArray(field) ? field : [field];
     const record = item as Record<string, unknown>;
+    const display = isString(displayField) ? record[displayField] : undefined;
+
+    if (isString(display)) {
+      this.displayValue = toComparable(display, ignoreLatinAccents);
+    }
 
     for (let i = 0; i < fields.length; i++) {
       const value = record[fields[i]];
@@ -22,17 +27,14 @@ export class SearchIndex<T extends ItemToSearch> {
       // an empty value keeps the following fields at their positions for sorting
       this.values.push(text);
 
+      // Reuse the normalized display value unless tokenizing needs to remove quotes first.
+      const tokens = text === display && !/["']/.test(text)
+        ? splitWords(this.displayValue)
+        : tokenize(text, ignoreLatinAccents);
+
       // not push(...tokens): a long text would overflow the stack
-      for (const token of tokenize(text)) {
+      for (const token of tokens) {
         this.tokens.push(token);
-      }
-    }
-
-    if (isString(displayField)) {
-      const value = record[displayField];
-
-      if (isString(value)) {
-        this.displayValue = toComparable(value);
       }
     }
   }

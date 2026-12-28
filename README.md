@@ -22,7 +22,7 @@ A word matches when it starts with a word of the query, and every word of the qu
 has to match. Words can be written in any alphabet. A field that is missing or isn't
 a string is treated as empty. A query without letters or digits returns the whole list.
 
-- Accents matter both ways: `cafe` does not find `café`, and `café` does not find `cafe`.
+- By default, `cafe` does not find `café`, and `café` does not find `cafe`.
   It makes no difference whether an accented letter is stored as one character or as a
   letter and a combining mark.
 - A Korean syllable matches once it is complete: `사` does not find `삼성`.
@@ -39,6 +39,25 @@ it is noticeably slower than the next ones.
 
 If you run the search on a server with queries from users, limit the length of a query.
 The time grows with the number of words in it.
+
+## Ignoring Latin accents
+
+Pass an options object in place of the display field to ignore Latin accents when
+matching words and ranking results. The original items are returned unchanged.
+
+```ts
+const search = createSearch('title', { ignoreLatinAccents: true })([
+  { title: 'Café Central' }, { title: 'Jose Perez' }
+]);
+
+search('cafe'); // [{ title: 'Café Central' }]
+search('José'); // [{ title: 'Jose Perez' }]
+```
+
+To rank by another field, pass `{ displayField: 'label', ignoreLatinAccents: true }`.
+Accents are ignored only on Latin letters, including when written as combining
+marks. Letters like `ø`, `ł` and `ß` stay distinct from `o`, `l` and `ss`. Other scripts
+keep their marks, so `か` and `が` still differ.
 
 ## Requirements
 
@@ -80,6 +99,10 @@ const results = search('Jedi');
 ```
 
 ## History
+
+### Unreleased
+
+- Add `ignoreLatinAccents` for matching and ranking without Latin accents (#5).
 
 ### 3.0.0
 

@@ -1,4 +1,4 @@
-import { hasNonAscii, isString, toComparable } from './utils';
+import { HAS_LATIN, hasNonAscii, isString, toComparable } from './utils';
 
 // Scripts written without spaces between words. A combining mark belongs to the character
 // before it, so it continues a run but can't start one.
@@ -18,7 +18,6 @@ const SYMBOLS = /[\u2139\u2460-\u24FF\u2776-\u2793\u3248-\u324F\u3251-\u325F\u32
 // Latin words attached to another alphabet, as in בWhatsApp. No lookbehind: old browsers
 const OTHER = '[\\p{sc=Cyrillic}\\p{sc=Greek}\\p{sc=Hebrew}\\p{sc=Arabic}]';
 const HAS_OTHER = new RegExp(OTHER, 'u');
-const HAS_LATIN = /\p{sc=Latin}/u;
 // The last letter before the other alphabet, with its marks. A tatweel joins a Hebrew or Arabic
 // prefix to the word, and belongs to the prefix.
 const LAST_LETTER = new RegExp([
@@ -53,13 +52,15 @@ function splitMixed(words: string[]) {
   return result;
 }
 
-export function tokenize(value: string): string[] {
+export function tokenize(value: string, ignoreLatinAccents = false): string[] {
   if (!isString(value)) {
     return [];
   }
 
-  let text = toComparable(value.replace(/["']/g, ''));
+  return splitWords(toComparable(value.replace(/["']/g, ''), ignoreLatinAccents));
+}
 
+export function splitWords(text: string): string[] {
   if (hasNonAscii(text)) {
     text = text.replace(EMOJI_MARKS, ' ').replace(SYMBOLS, ' $& ');
 
